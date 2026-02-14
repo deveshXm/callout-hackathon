@@ -1,0 +1,469 @@
+---
+description: Core project guidelines and conventions for the Callout app
+alwaysApply: true
+---
+
+# CallOut — AI Consumer Justice & Voice Amplification Platform
+
+## 1. Problem Statement
+
+Across India, millions of consumers face scams, fraud, unfair charges, refund denials, poor service, and deceptive practices from companies, platforms, and individuals. Although legal and grievance mechanisms exist, most people **do not take action** because:
+
+* The complaint and legal process is complex and confusing
+* Consumer grievance portals are difficult to use
+* People do not know how to write effective complaints
+* Fear of exposure or retaliation prevents escalation
+* Individual voices rarely get noticed without public pressure
+
+As a result, consumers often remain silent and absorb financial and emotional loss.
+
+There is a clear need for a system that **helps consumers call out injustice, take structured action, and amplify their voice safely and effectively.**
+
+---
+
+## 2. Proposed Solution
+
+**CallOut** is a web-based AI platform that converts consumer frustration into **structured action and real-world escalation**.
+
+The platform enables users to:
+
+1. Upload or describe the issue they faced (text, screenshot, bill, email, chat, or voice)
+2. Automatically understand and classify the complaint using AI
+3. Generate structured legal and escalation documents
+4. Provide a clear, step-by-step resolution plan
+5. Publicly amplify the complaint through social media (optional)
+6. Maintain anonymity if desired
+7. Learn from real-world similar cases and proven outcomes
+
+CallOut removes fear, simplifies the process, and empowers consumers to fight back.
+
+---
+
+## 3. Key Features
+
+### 3.1 Complaint Intelligence
+
+CallOut analyzes the submitted issue and identifies:
+
+* Type of problem (fraud, scam, refund denial, billing error, poor service, etc.)
+* Responsible organization or party
+* Severity of the complaint
+* Possible legal or consumer protection angle
+
+---
+
+### 3.2 AI-Generated Legal & Escalation Documents
+
+The platform automatically generates:
+
+* Formal complaint letter
+* Escalation email
+* Legal-style notice (optional)
+* Structured complaint for consumer grievance submission
+
+All documents are professional, clear, and ready to use.
+
+---
+
+### 3.3 Action Plan Generator
+
+CallOut provides a step-by-step resolution strategy:
+
+1. Initial complaint submission
+2. Escalation path
+3. Required evidence checklist
+4. Legal or grievance guidance
+5. Estimated success likelihood
+
+This transforms confusion into clear, actionable steps.
+
+---
+
+### 3.4 Web & Social Intelligence Engine
+
+CallOut performs automated research across the web and public discussions to improve resolution success.
+
+The AI:
+
+* Finds similar complaints reported by others
+* Identifies actions taken
+* Determines what worked vs failed
+* Extracts real-world proven strategies
+
+This ensures recommendations are based on **validated outcomes**, not generic advice.
+
+---
+
+### 3.5 Privacy-Preserving Learning Cache
+
+CallOut continuously improves through a privacy-safe cache layer.
+
+Stored:
+
+* Anonymous complaint patterns
+* Suggested actions
+* Outcome signals (what worked vs failed)
+
+No personal information is stored.
+
+Resolution logic:
+
+1. Check cache for similar resolved case
+2. If found → recommend proven solution instantly
+3. If not → perform fresh research
+
+---
+
+### 3.6 Social Amplification Engine (Hackathon Scope: X Only)
+
+Public pressure often accelerates resolution. CallOut enables safe and effective amplification.
+
+Capabilities:
+
+* Generate high-impact complaint post (X format)
+* Automatically tag relevant company or authority using search
+* Optimize message for visibility and clarity
+* Optional anonymization for user safety
+* Post via centralized platform account for stronger reach
+* Reply on thread for escalation updates
+
+For hackathon implementation, social amplification will focus on **X only**.
+
+---
+
+### 3.7 Multilingual Support (Track: Multilinguality)
+
+Users can submit complaints in:
+
+* English
+* Hindi
+* Hinglish
+* Regional languages (expandable)
+
+AI converts:
+
+* Informal complaint → formal legal English
+* Complaint → local language
+* Complaint → simplified explanation
+
+---
+
+### 3.8 Localization (Track: Localization)
+
+CallOut adapts resolution strategies based on:
+
+* Complaint category
+* Local grievance processes
+* Regional escalation pathways
+
+---
+
+## 4. Role of Gemini AI
+
+Gemini powers:
+
+* Complaint understanding and classification
+* Legal and escalation document generation
+* Multilingual transformation
+* Web and research reasoning
+* Social amplification optimization
+* Personalized action planning
+
+Gemini is used for reasoning, synthesis, and structured generation.
+
+---
+
+## 5. Technical Implementation
+
+### Tech Stack
+
+* Framework: Next.js 16 (App Router) with React 19 and TypeScript
+* UI: shadcn/ui (New York style, neutral shade) + Tailwind CSS v4, light mode only
+* Auth: Firebase Phone OTP (client SDK + Admin SDK for server-side verification)
+* Database: MongoDB (native driver, no Mongoose)
+* AI: OpenRouter API with google/gemini-3-flash-preview
+* File Storage: Cloudflare R2 (presigned URLs via aws4fetch)
+* No separate type definition files — keep code simple and straightforward
+
+---
+
+### Project Structure
+
+```
+app/
+  layout.tsx                            - Root layout with AuthProvider
+  page.tsx                              - Landing page (redirects to /callout if logged in)
+  login/
+    page.tsx                            - Phone OTP login page
+  callout/
+    layout.tsx                          - Protected layout with sidebar, header, CalloutProvider
+    page.tsx                            - New callout (empty chat, lazy conversation creation)
+    [id]/
+      page.tsx                          - Existing conversation view
+  api/
+    conversations/
+      route.ts                          - GET list + POST create
+      [id]/
+        route.ts                        - GET single conversation
+        messages/
+          route.ts                      - POST send message + AI reply
+    upload-url/
+      route.ts                          - Presigned PUT URL for R2
+    read-url/
+      route.ts                          - Presigned GET URL for R2
+
+components/
+  ui/                                   - shadcn auto-generated components
+  login-form.tsx                        - Phone + OTP two-step login
+  chat-sidebar.tsx                      - Conversation list + new callout button
+  chat-interface.tsx                    - Message list + fixed input area
+  chat-message.tsx                      - Message bubble (user/assistant)
+  chat-input.tsx                        - Textarea + PNG attach + send
+  thinking-indicator.tsx                - Animated dots during AI processing
+  app-header.tsx                        - Top bar with brand + logout
+
+lib/
+  firebase.ts                           - Firebase client SDK init
+  firebase-admin.ts                     - Firebase Admin SDK (uses firebase-dev.json)
+  auth.ts                               - verifyRequest(req) — server-side token verification
+  db.ts                                 - MongoDB singleton connection
+  ai.ts                                 - chat(messages) — OpenRouter API call
+  utils.ts                              - cn() utility for Tailwind classes
+
+contexts/
+  auth-context.tsx                      - AuthProvider with sendOtp, verifyOtp, logout, getToken
+  callout-context.tsx                   - CalloutProvider with refreshConversations for layout↔page sharing
+```
+
+---
+
+### Auth Flow
+
+* Firebase Phone OTP with invisible reCAPTCHA
+* Client uses `getToken()` from auth context to get Firebase ID token
+* Every API route calls `verifyRequest(req)` which extracts Bearer token, verifies via `firebase-admin`, returns decoded token with `uid`
+* All data is scoped by `userId` — MongoDB queries always filter by it, R2 keys prefixed with `{uid}/`
+* Service account: `firebase-dev.json` (gitignored)
+
+---
+
+### Routing & Conversation Flow
+
+* Conversations are accessed at `/callout/[id]` — each has its own URL
+* "New Callout" navigates to `/callout` — shows empty chat UI, no API call
+* Conversation is only created when the user sends the first message (lazy creation)
+* On first message: POST `/api/conversations` → POST `/api/conversations/[id]/messages` → navigate to `/callout/[id]`
+* `app/callout/layout.tsx` is a client component that handles: auth guard, sidebar, header, and provides `refreshConversations` via `CalloutProvider`
+* Active conversation ID is derived from the URL pathname — no client state for routing
+* `useCallout()` hook gives pages access to `refreshConversations` to update sidebar after sending messages
+
+---
+
+### API Routes
+
+All routes are auth-protected (call `verifyRequest` first, return 401 if invalid).
+
+* `GET /api/conversations` — list user's conversations (no messages, for sidebar)
+* `POST /api/conversations` — create new conversation
+* `GET /api/conversations/[id]` — load single conversation with messages
+* `POST /api/conversations/[id]/messages` — add user message, call AI, save assistant reply, return both
+* `POST /api/upload-url` — generate presigned PUT URL for R2 (PNG only)
+* `POST /api/read-url` — generate presigned GET URL for R2
+
+---
+
+### MongoDB Document Shape
+
+```
+conversations collection:
+{
+  _id: ObjectId,
+  userId: "firebase-uid",
+  title: "I got scammed by...",        // auto-set from first message, truncated to 30 chars
+  messages: [
+    { role: "user", content: "...", attachments: ["uid/abc.png"], createdAt: Date },
+    { role: "assistant", content: "...", attachments: [], createdAt: Date }
+  ],
+  createdAt: Date
+}
+```
+
+---
+
+### File Uploads
+
+* Only PNG images allowed (`image/png`)
+* Upload flow: client gets presigned PUT URL from `/api/upload-url` → uploads directly to R2 → stores R2 key with message
+* Display flow: client calls `/api/read-url` with key → gets presigned GET URL → renders inline
+
+---
+
+### AI Integration
+
+* Model: `google/gemini-3-flash-preview` via OpenRouter
+* System prompt: consumer justice assistant for India
+* Full conversation history sent for multi-turn context
+* No streaming — waits for complete response
+* "Thinking" indicator shown on frontend while waiting
+
+---
+
+### Research & Knowledge Retrieval
+
+CallOut combines:
+
+* Google Search via Gemini AI Studio
+* URL Context tool for webpage reasoning
+* Cached resolution intelligence
+
+Reference:
+https://ai.google.dev/gemini-api/docs/url-context
+
+---
+
+### Social Platform Integration
+
+Integration with X APIs enables:
+
+* Creating complaint posts
+* Replying on complaint threads
+* Searching and tagging relevant organizations
+* Posting via centralized amplification account
+
+---
+
+## 6. Target Users
+
+* Consumers facing scams, fraud, refund denial, or poor service
+* Individuals unable to navigate complaint/legal systems
+* Users seeking anonymous public escalation
+* Non-English speakers needing structured assistance
+
+---
+
+## 7. Impact
+
+CallOut aims to:
+
+* Empower consumers to take action instead of staying silent
+* Reduce financial and emotional losses
+* Simplify complaint and legal workflows
+* Increase accountability of companies and services
+* Improve success rates using real-world resolution intelligence
+
+---
+
+## 8. Hackathon Scope
+
+For the hackathon, CallOut will focus on:
+
+* Complaint understanding using AI
+* Legal and escalation generation
+* Action plan creation
+* Web research and cache intelligence
+* Social amplification via X only
+
+**Conditional (if time permits):**
+
+* Assisted filing on official government grievance portals using browser automation
+
+---
+
+## 9. Future Roadmap (For Slide Deck)
+
+Planned enhancements:
+
+* Integration with CPGRAMS, Consumer Portal, RBI CMS, TRAI, etc.
+* Automated complaint filing on government portals
+* Browser automation for complex form filling
+* Phone-number authentication to prevent misuse
+* LinkedIn escalation engine
+* Email escalation to Nodal / Grievance officers
+* Multi-platform amplification (Google Reviews, social platforms)
+* Complaint success prediction model
+* Large-scale consumer resolution intelligence network
+* Voice-first multilingual interaction
+
+---
+
+## 10. Conclusion
+
+CallOut transforms consumer helplessness into structured empowerment. By combining AI-driven reasoning, multilingual accessibility, real-world resolution intelligence, and voice amplification, the platform enables individuals to expose wrongdoing, take informed action, and pursue fair resolution.
+
+The solution aligns with **Consumer, Multilinguality, and Localization** tracks while demonstrating real-world impact and scalable potential.
+
+---
+
+## 11. Coding Guidelines
+
+### General Principles
+
+* Keep code simple and straightforward — easy to read, easy to understand
+* No unnecessarily long variable or function names
+* No separate TypeScript type/interface definition files — use inline or `any` where needed
+* No complex abstractions, patterns, or over-engineering
+* Each file should do one thing
+* Prefer simple functions over classes
+* Only create files when necessary — don't create unless there's a clear reason
+
+### Frontend
+
+* Use shadcn/ui components exclusively — no custom UI components
+* Default shadcn configuration everywhere — no custom overrides unless absolutely needed
+* Light mode only — never apply `dark` class
+* All chat/interactive components are client components (`"use client"`)
+* Use `useAuth()` hook from `contexts/auth-context.tsx` for auth state
+* Use `useCallout()` hook from `contexts/callout-context.tsx` for `refreshConversations`
+* Always call `getToken()` before API requests and pass as `Authorization: Bearer <token>` header
+* File uploads: only PNG (`image/png`), upload to R2 via presigned URL before sending message
+* Show "thinking" indicator by toggling `isThinking` state around async API calls
+* Chat layout: flex column with `overflow-y-auto` message area + `shrink-0` fixed input at bottom — no absolute positioning or padding hacks
+
+### Backend / API Routes
+
+* All API routes live under `app/api/` using Next.js Route Handlers
+* Every route must call `verifyRequest(req)` from `lib/auth.ts` as the first thing — reject with 401 if unauthorized
+* Use the decoded token's `uid` to scope all data access
+* MongoDB: use native `mongodb` driver via `getDb()` from `lib/db.ts` — no Mongoose, no ORMs
+* Always filter MongoDB queries by `userId` — never return data belonging to another user
+* R2 keys are always prefixed with `{uid}/` for isolation
+* Keep route handlers flat — avoid deeply nested logic, early return on errors
+* AI calls go through `chat()` from `lib/ai.ts` — pass full conversation history
+
+### Environment Variables
+
+* Firebase client config: `NEXT_PUBLIC_FIREBASE_*` (public, used in browser)
+* Firebase admin: loaded from `firebase-dev.json` service account file (gitignored)
+* MongoDB: `DB_URI`, `DB_NAME`
+* OpenRouter: `OPENROUTER_API_KEY`
+* Cloudflare R2: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET`
+* Never commit `.env.local` or `firebase-dev.json` — both are gitignored
+
+### Dependencies
+
+* Only add dependencies when truly needed — prefer built-in APIs
+* Use `npm` as the package manager
+* shadcn components added via `npx shadcn@latest add <component>`
+* Key dependencies: `firebase`, `firebase-admin`, `mongodb`, `aws4fetch`, `lucide-react`
+
+### Patterns to Follow
+
+* Auth helper pattern: `verifyRequest(req)` → returns decoded token or throws
+* DB access pattern: `const db = await getDb()` → `db.collection("name").find/insert/update`
+* AI pattern: `const reply = await chat(messages)` — messages is `[{ role, content }]`
+* R2 pattern: get presigned URL from API route → upload/fetch directly from client
+* Optimistic UI: add user message to UI immediately, then replace with server response after API call resolves
+* Lazy creation pattern: show UI first, only create backend resource when user takes real action (e.g. sends first message)
+* Shared layout state: use `CalloutProvider` context in layout, consume with `useCallout()` in pages
+
+### What NOT to Do
+
+* Don't create separate type files (`.d.ts`, `types.ts`, etc.)
+* Don't use Mongoose or any ORM
+* Don't use complex state management libraries (Redux, Zustand, etc.) — React state + context is enough
+* Don't add dark mode support
+* Don't create custom CSS components — use Tailwind utility classes
+* Don't use `localStorage` for data persistence — all data goes through API to MongoDB
+* Don't expose API routes without auth verification
+* Don't hardcode secrets — always use environment variables
+
