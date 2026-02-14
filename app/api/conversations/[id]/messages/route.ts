@@ -93,7 +93,9 @@ export async function POST(
     };
   });
 
-  const { reply, metadata } = await chat(history);
+  // Pass existing browser session for reuse
+  const existingBrowserSession = convo.browserSession || null;
+  const { reply, metadata, browserSession } = await chat(history, existingBrowserSession);
 
   const assistantMsg = {
     role: "assistant",
@@ -103,13 +105,19 @@ export async function POST(
     createdAt: new Date(),
   };
 
+  const updateSet: any = { title };
+  // Persist browser session on conversation if one was created/used
+  if (browserSession?.sessionId) {
+    updateSet.browserSession = browserSession;
+  }
+
   await col.updateOne(
     { _id: new ObjectId(id) },
     {
-      $set: { title },
+      $set: updateSet,
       $push: { messages: { $each: [userMsg, assistantMsg] } } as any,
     }
   );
 
-  return Response.json({ userMsg, assistantMsg });
+  return Response.json({ userMsg, assistantMsg, browserSession });
 }

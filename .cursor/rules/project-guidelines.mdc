@@ -178,7 +178,7 @@ Gemini is used for reasoning, synthesis, and structured generation.
 ### Tech Stack
 
 * Framework: Next.js 16 (App Router) with React 19 and TypeScript
-* UI: shadcn/ui (New York style, neutral shade) + Tailwind CSS v4, light mode only
+* UI: shadcn/ui (New York style, neutral shade) + Tailwind CSS v4 + @tailwindcss/typography, light mode only
 * Auth: Firebase Phone OTP (client SDK + Admin SDK for server-side verification)
 * Database: MongoDB (native driver, no Mongoose)
 * AI: @google/genai SDK with gemini-3-flash-preview (direct Gemini API)
@@ -217,7 +217,7 @@ components/
   login-form.tsx                        - Phone + OTP two-step login
   chat-sidebar.tsx                      - Conversation list + new callout button
   chat-interface.tsx                    - Message list + fixed input area
-  chat-message.tsx                      - Message bubble (user/assistant)
+  chat-message.tsx                      - Message bubble (user: plain text, assistant: markdown)
   chat-input.tsx                        - Textarea + PNG/PDF attach + send
   thinking-indicator.tsx                - Animated dots during AI processing
   app-header.tsx                        - Top bar with brand + logout
@@ -433,6 +433,7 @@ The solution aligns with **Consumer, Multilinguality, and Localization** tracks 
 * File uploads: PNG (`image/png`) and PDF (`application/pdf`), upload to R2 via presigned URL before sending message
 * Show "thinking" indicator by toggling `isThinking` state around async API calls
 * Chat layout: flex column with `overflow-y-auto` message area + `shrink-0` fixed input at bottom — no absolute positioning or padding hacks
+* Assistant messages render markdown via `react-markdown` + `remark-gfm` with Tailwind `prose` classes — user messages stay plain text with `whitespace-pre-wrap`
 
 ### Backend / API Routes
 
@@ -459,7 +460,7 @@ The solution aligns with **Consumer, Multilinguality, and Localization** tracks 
 * Only add dependencies when truly needed — prefer built-in APIs
 * Use `npm` as the package manager
 * shadcn components added via `npx shadcn@latest add <component>`
-* Key dependencies: `firebase`, `firebase-admin`, `mongodb`, `@google/genai`, `aws4fetch`, `lucide-react`
+* Key dependencies: `firebase`, `firebase-admin`, `mongodb`, `@google/genai`, `aws4fetch`, `lucide-react`, `react-markdown`, `remark-gfm`, `@tailwindcss/typography`
 
 ### Patterns to Follow
 
