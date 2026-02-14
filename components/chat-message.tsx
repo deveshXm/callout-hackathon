@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/auth-context";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 export function ChatMessage({ message }: { message: any }) {
   const isUser = message.role === "user";
@@ -42,23 +44,34 @@ export function ChatMessage({ message }: { message: any }) {
           </div>
         )}
         <div
-          className={`whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm ${
-            isUser ? "bg-primary text-primary-foreground" : "border bg-muted/40"
+          className={`rounded-2xl px-4 py-3 text-sm ${
+            isUser
+              ? "whitespace-pre-wrap bg-primary text-primary-foreground"
+              : "border bg-muted/40"
           }`}
         >
           {imageUrls.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
               {imageUrls.map((url, i) => (
-                <img
-                  key={i}
-                  src={url}
-                  alt="attachment"
-                  className="max-h-48 rounded border object-cover"
-                />
+                <div key={i} className="h-12 w-12 shrink-0 overflow-hidden rounded border">
+                  <img
+                    src={url}
+                    alt="attachment"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
               ))}
             </div>
           )}
-          {message.content}
+          {isUser ? (
+            message.content
+          ) : (
+            <div className="prose prose-sm prose-neutral max-w-none prose-p:my-1 prose-headings:mb-2 prose-headings:mt-3 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-pre:my-2 prose-pre:rounded-lg prose-pre:bg-neutral-900 prose-pre:text-neutral-100 prose-code:rounded prose-code:bg-neutral-200 prose-code:px-1 prose-code:py-0.5 prose-code:text-xs prose-code:before:content-none prose-code:after:content-none prose-a:text-blue-600 prose-a:underline prose-blockquote:my-2 prose-blockquote:border-neutral-300 prose-hr:my-3 prose-table:my-2 prose-th:border prose-th:border-neutral-300 prose-th:px-2 prose-th:py-1 prose-td:border prose-td:border-neutral-300 prose-td:px-2 prose-td:py-1">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {message.content}
+              </ReactMarkdown>
+            </div>
+          )}
         </div>
       </div>
     </div>

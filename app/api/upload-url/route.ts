@@ -10,12 +10,16 @@ export async function POST(req: Request) {
   }
 
   const { filename } = await req.json();
-  if (!filename?.endsWith(".png")) {
-    return Response.json({ error: "Only PNG files allowed" }, { status: 400 });
+  const isPng = filename?.endsWith(".png");
+  const isPdf = filename?.endsWith(".pdf");
+  if (!isPng && !isPdf) {
+    return Response.json({ error: "Only PNG and PDF files allowed" }, { status: 400 });
   }
 
+  const ext = isPdf ? "pdf" : "png";
+  const contentType = isPdf ? "application/pdf" : "image/png";
   const uid = decoded.uid;
-  const key = `${uid}/${crypto.randomUUID()}.png`;
+  const key = `${uid}/${crypto.randomUUID()}.${ext}`;
 
   const r2 = new AwsClient({
     accessKeyId: process.env.R2_ACCESS_KEY_ID!,
@@ -30,7 +34,7 @@ export async function POST(req: Request) {
   const signed = await r2.sign(
     new Request(url, {
       method: "PUT",
-      headers: { "Content-Type": "image/png" },
+      headers: { "Content-Type": contentType },
     }),
     { aws: { signQuery: true } }
   );

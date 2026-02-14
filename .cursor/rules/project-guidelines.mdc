@@ -181,7 +181,7 @@ Gemini is used for reasoning, synthesis, and structured generation.
 * UI: shadcn/ui (New York style, neutral shade) + Tailwind CSS v4, light mode only
 * Auth: Firebase Phone OTP (client SDK + Admin SDK for server-side verification)
 * Database: MongoDB (native driver, no Mongoose)
-* AI: OpenRouter API with google/gemini-3-flash-preview
+* AI: @google/genai SDK with gemini-3-flash-preview (direct Gemini API)
 * File Storage: Cloudflare R2 (presigned URLs via aws4fetch)
 * No separate type definition files — keep code simple and straightforward
 
@@ -218,7 +218,7 @@ components/
   chat-sidebar.tsx                      - Conversation list + new callout button
   chat-interface.tsx                    - Message list + fixed input area
   chat-message.tsx                      - Message bubble (user/assistant)
-  chat-input.tsx                        - Textarea + PNG attach + send
+  chat-input.tsx                        - Textarea + PNG/PDF attach + send
   thinking-indicator.tsx                - Animated dots during AI processing
   app-header.tsx                        - Top bar with brand + logout
 
@@ -227,7 +227,7 @@ lib/
   firebase-admin.ts                     - Firebase Admin SDK (uses firebase-dev.json)
   auth.ts                               - verifyRequest(req) — server-side token verification
   db.ts                                 - MongoDB singleton connection
-  ai.ts                                 - chat(messages) — OpenRouter API call
+  ai.ts                                 - chat(messages) — Gemini API with search + url_context + file support
   utils.ts                              - cn() utility for Tailwind classes
 
 contexts/
@@ -267,7 +267,7 @@ All routes are auth-protected (call `verifyRequest` first, return 401 if invalid
 * `POST /api/conversations` — create new conversation
 * `GET /api/conversations/[id]` — load single conversation with messages
 * `POST /api/conversations/[id]/messages` — add user message, call AI, save assistant reply, return both
-* `POST /api/upload-url` — generate presigned PUT URL for R2 (PNG only)
+* `POST /api/upload-url` — generate presigned PUT URL for R2 (PNG and PDF)
 * `POST /api/read-url` — generate presigned GET URL for R2
 
 ---
@@ -282,7 +282,7 @@ conversations collection:
   title: "I got scammed by...",        // auto-set from first message, truncated to 30 chars
   messages: [
     { role: "user", content: "...", attachments: ["uid/abc.png"], createdAt: Date },
-    { role: "assistant", content: "...", attachments: [], createdAt: Date }
+    { role: "assistant", content: "...", attachments: [], metadata: { sources: [...], queries: [...] }, createdAt: Date }
   ],
   createdAt: Date
 }
@@ -292,32 +292,47 @@ conversations collection:
 
 ### File Uploads
 
-* Only PNG images allowed (`image/png`)
+* Allowed: PNG images (`image/png`) and PDF documents (`application/pdf`)
 * Upload flow: client gets presigned PUT URL from `/api/upload-url` → uploads directly to R2 → stores R2 key with message
-* Display flow: client calls `/api/read-url` with key → gets presigned GET URL → renders inline
+* Display flow: client calls `/api/read-url` with key → gets presigned GET URL → renders inline (PNG) or shows file icon (PDF)
+* Presigned URLs must be signed with matching `Content-Type` header (`image/png` or `application/pdf`) — the signing headers must match what the client sends during PUT, otherwise R2 rejects with signature mismatch
+* R2 keys use file extension to determine mime type: `.png` → `image/png`, `.pdf` → `application/pdf`
+* R2 bucket must have CORS configured to allow PUT/GET from the app origin — without CORS, browser cross-origin uploads fail silently with `TypeError: Load failed`
+* Always check response status (`res.ok`) after both the presigned URL API call and the actual R2 upload
+* Attachments from all messages are fetched from R2 server-side and passed to Gemini as `inlineData` parts
 
 ---
 
 ### AI Integration
 
-* Model: `google/gemini-3-flash-preview` via OpenRouter
-* System prompt: consumer justice assistant for India
-* Full conversation history sent for multi-turn context
+* SDK: `@google/genai` (Google GenAI JS SDK) — direct Gemini API, no OpenRouter
+* Model: `gemini-3-flash-preview`
+* Uses `ai.chats.create()` with conversation history seeded from MongoDB
+* `chat.sendMessage()` handles the agentic tool-calling loop (AFC) internally
+* Both `google_search` + `url_context` tools passed every time — Gemini decides when to use them
+* File attachments (PNG/PDF) fetched from R2, base64 encoded, passed as `inlineData` parts
+* Previous assistant metadata (sources, queries) appended to history for research continuity
+* Full conversation history with files sent for multi-turn context
 * No streaming — waits for complete response
 * "Thinking" indicator shown on frontend while waiting
+* Grounding metadata (sources, search queries) saved on assistant messages for AI context
+* `chat()` accepts `ChatMessage[]` with `{ role, content, metadata?, files? }` — returns `{ reply, metadata }`
 
 ---
 
 ### Research & Knowledge Retrieval
 
-CallOut combines:
+Built into the AI chat session:
 
-* Google Search via Gemini AI Studio
-* URL Context tool for webpage reasoning
-* Cached resolution intelligence
+* `google_search` tool — Gemini searches the web automatically for real-time info
+* `url_context` tool — Gemini fetches and reasons over URLs in the conversation
+* Both tools passed on every request; Gemini decides when to use them
+* The SDK's AFC (Automatic Function Calling) loop handles tool execution internally
+* Grounding metadata from previous turns injected into history so model knows what it already researched
 
 Reference:
 https://ai.google.dev/gemini-api/docs/url-context
+https://ai.google.dev/gemini-api/docs/google-search
 
 ---
 
@@ -415,7 +430,7 @@ The solution aligns with **Consumer, Multilinguality, and Localization** tracks 
 * Use `useAuth()` hook from `contexts/auth-context.tsx` for auth state
 * Use `useCallout()` hook from `contexts/callout-context.tsx` for `refreshConversations`
 * Always call `getToken()` before API requests and pass as `Authorization: Bearer <token>` header
-* File uploads: only PNG (`image/png`), upload to R2 via presigned URL before sending message
+* File uploads: PNG (`image/png`) and PDF (`application/pdf`), upload to R2 via presigned URL before sending message
 * Show "thinking" indicator by toggling `isThinking` state around async API calls
 * Chat layout: flex column with `overflow-y-auto` message area + `shrink-0` fixed input at bottom — no absolute positioning or padding hacks
 
@@ -435,7 +450,7 @@ The solution aligns with **Consumer, Multilinguality, and Localization** tracks 
 * Firebase client config: `NEXT_PUBLIC_FIREBASE_*` (public, used in browser)
 * Firebase admin: loaded from `firebase-dev.json` service account file (gitignored)
 * MongoDB: `DB_URI`, `DB_NAME`
-* OpenRouter: `OPENROUTER_API_KEY`
+* Gemini: `GEMINI_API_KEY`
 * Cloudflare R2: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET`
 * Never commit `.env.local` or `firebase-dev.json` — both are gitignored
 
@@ -444,13 +459,13 @@ The solution aligns with **Consumer, Multilinguality, and Localization** tracks 
 * Only add dependencies when truly needed — prefer built-in APIs
 * Use `npm` as the package manager
 * shadcn components added via `npx shadcn@latest add <component>`
-* Key dependencies: `firebase`, `firebase-admin`, `mongodb`, `aws4fetch`, `lucide-react`
+* Key dependencies: `firebase`, `firebase-admin`, `mongodb`, `@google/genai`, `aws4fetch`, `lucide-react`
 
 ### Patterns to Follow
 
 * Auth helper pattern: `verifyRequest(req)` → returns decoded token or throws
 * DB access pattern: `const db = await getDb()` → `db.collection("name").find/insert/update`
-* AI pattern: `const reply = await chat(messages)` — messages is `[{ role, content }]`
+* AI pattern: `const { reply, metadata } = await chat(messages)` — messages is `ChatMessage[]` with `{ role, content, metadata?, files? }`, returns reply text + grounding metadata
 * R2 pattern: get presigned URL from API route → upload/fetch directly from client
 * Optimistic UI: add user message to UI immediately, then replace with server response after API call resolves
 * Lazy creation pattern: show UI first, only create backend resource when user takes real action (e.g. sends first message)

@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { useAuth } from "@/contexts/auth-context";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ImageIcon, Send, X } from "lucide-react";
+import { Paperclip, Send, X, FileText } from "lucide-react";
 
 export function ChatInput({
   onSend,
@@ -21,11 +21,16 @@ export function ChatInput({
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !file.name.endsWith(".png")) return;
+    if (!file) return;
+    const isPng = file.name.endsWith(".png");
+    const isPdf = file.name.endsWith(".pdf");
+    if (!isPng && !isPdf) return;
 
     setUploading(true);
     try {
       const token = await getToken();
+      const contentType = isPdf ? "application/pdf" : "image/png";
+
       const res = await fetch("/api/upload-url", {
         method: "POST",
         headers: {
@@ -40,11 +45,11 @@ export function ChatInput({
       const uploadRes = await fetch(url, {
         method: "PUT",
         body: file,
-        headers: { "Content-Type": "image/png" },
+        headers: { "Content-Type": contentType },
       });
       if (!uploadRes.ok) throw new Error("Upload to storage failed");
 
-      const preview = URL.createObjectURL(file);
+      const preview = isPdf ? "" : URL.createObjectURL(file);
       setFiles((prev) => [...prev, { file, key, preview }]);
     } catch (err) {
       console.error("Upload failed:", err);
@@ -56,7 +61,7 @@ export function ChatInput({
 
   function removeFile(idx: number) {
     setFiles((prev) => {
-      URL.revokeObjectURL(prev[idx].preview);
+      if (prev[idx].preview) URL.revokeObjectURL(prev[idx].preview);
       return prev.filter((_, i) => i !== idx);
     });
   }
@@ -67,7 +72,7 @@ export function ChatInput({
 
     onSend(trimmed, files.map((f) => f.key));
     setText("");
-    files.forEach((f) => URL.revokeObjectURL(f.preview));
+    files.forEach((f) => { if (f.preview) URL.revokeObjectURL(f.preview); });
     setFiles([]);
   }
 
@@ -84,11 +89,17 @@ export function ChatInput({
         <div className="mb-2 flex flex-wrap gap-2 px-1 pt-1">
           {files.map((f, i) => (
             <div key={i} className="relative">
-              <img
-                src={f.preview}
-                alt="preview"
-                className="h-16 w-16 rounded border object-cover"
-              />
+              {f.preview ? (
+                <img
+                  src={f.preview}
+                  alt="preview"
+                  className="h-16 w-16 rounded border object-cover"
+                />
+              ) : (
+                <div className="flex h-16 w-16 items-center justify-center rounded border bg-muted">
+                  <FileText className="h-6 w-6 text-muted-foreground" />
+                </div>
+              )}
               <button
                 onClick={() => removeFile(i)}
                 className="absolute -right-1 -top-1 rounded-full bg-destructive p-0.5 text-destructive-foreground"
@@ -104,7 +115,7 @@ export function ChatInput({
         <input
           ref={fileRef}
           type="file"
-          accept="image/png"
+          accept="image/png,application/pdf"
           className="hidden"
           onChange={handleFile}
         />
@@ -115,7 +126,7 @@ export function ChatInput({
           disabled={disabled || uploading}
           className="shrink-0 rounded-xl"
         >
-          <ImageIcon className="h-5 w-5" />
+          <Paperclip className="h-5 w-5" />
         </Button>
 
         <Textarea
